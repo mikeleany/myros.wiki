@@ -6,6 +6,8 @@ The goal of this post, is to develop and boot to a stand-alone executable which 
 - The minimum setup to create a Multiboot2-compliant kernel
 - How to test your operating system
 
+We'll start off by executing `git new myros`, which will create **Cargo.toml** and **src/main.rs**
+
 ## Cross Compiling
 
 Typically when we run cargo, it will compile our Rust code for whichever host operating system we're using at the time. For most people that will be Windows, Linux, or Mac OS. However, this executable needs to run independently of any existing operating system. For that reason, it needs to be cross compiled for a custom target: x86_64-unknown-none. That can be done with the following steps.
@@ -69,7 +71,7 @@ nightly
 
 ## A Dependency-Free Binary
 
-Now that we have the build infrastructure in place, we need to write some actual Rust code. We need to create **src/main.rs** since we're making an executable, and I prefer to use a library for all but my main function, so we will also need **src/lib.rs**.
+Now that we have the build infrastructure in place, we need to write some actual Rust code. We need to use **src/main.rs** since we're making an executable, and I prefer to use a library for all but my main function, so we will need to create **src/lib.rs**.
 
 ### Removing External Dependencies
 
@@ -347,22 +349,22 @@ profile := debug
 outdir := target/$(target)/$(profile)/
 
 $(outdir)myros.iso: grub.cfg $(outdir)myros cargo-$(profile)
-        mkdir -p $(outdir)iso/boot/grub/
-        cp $(outdir)myros $(outdir)iso/boot/
-        cp grub.cfg $(outdir)iso/boot/grub/
-        grub-mkrescue -d grub/i386-pc/ -o $(outdir)myros.iso $(outdir)iso/
+	mkdir -p $(outdir)iso/boot/grub/
+	cp $(outdir)myros $(outdir)iso/boot/
+	cp grub.cfg $(outdir)iso/boot/grub/
+	grub-mkrescue -d grub/i386-pc/ -o $(outdir)myros.iso $(outdir)iso/
 
 $(outdir)myros: cargo-$(profile)
 
 cargo-debug:
-        cargo xbuild --target $(target).json
+	cargo xbuild --target $(target).json
 cargo-release:
-        cargo xbuild --release --target $(target).json
+	cargo xbuild --release --target $(target).json
 
 clean:
-        cargo clean --target-dir target/$(target)
+	cargo clean --target-dir target/$(target)
 all-clean:
-        cargo clean
+	cargo clean
 ```
 
 To build the executable and create the ISO we would execute one of the following commands
@@ -400,7 +402,7 @@ We can add this to our **Makefile** like so:
 ```make
 memory := 1024
 run: $(outdir)myros.iso
-        qemu-system-x86_64 -boot d -cdrom ${outdir}myros.iso -m ${memory}
+	qemu-system-x86_64 -boot d -cdrom ${outdir}myros.iso -m ${memory}
 ```
 
 Here are some examples of how we can use `make` to run the job:
