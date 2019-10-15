@@ -1,4 +1,3 @@
-# Myros
 **My** **R**ust **O**perating **S**ystem
 
 Myros is a hobby operating system I am developing in Rust. Years ago, I toyed with operating system development in C and C++. Learning Rust has rekindled that interest.
