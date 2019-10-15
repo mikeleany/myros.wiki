@@ -13,4 +13,4 @@ If your programming experience is limited, I would highly recommend gaining more
 
 ## Posts
 
-1. ["Hello, world!"]() - building a stand-alone executable.
+1. ["Hello, world!"]("Hello,-world!") - building a stand-alone executable.
