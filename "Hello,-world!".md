@@ -329,17 +329,11 @@ grub-mkrescue -d /usr/lib/grub/i386-pc -o target/x86_64-unknown-none/debug/myros
 
 This creates the directory **target/x86_64-unknown-none/debug/iso/boot/grub/**, along with all parent directories that don't yet exist. It then copies our executable (**target/x86_64-unknown-none/debug/myros**) and **grub.cfg** into this directory structure.
 
-Finally, the `grub-mkrescue` command creates a new ISO with the directory structure under **target/x86_64-unknown-none/debug/iso/** and with GRUB installed . . . unless it fails.
+Finally, the `grub-mkrescue` command creates a new ISO with the directory structure under **target/x86_64-unknown-none/debug/iso/** and with GRUB installed.
 
-If this command fails (which it likely will), here are a couple of things to check:
-- Is `xorriso` installed on your system? If not, and assuming you have root/sudo access, then you need to install it (`sudo apt install xorriso` on Debian-based distributions).
-- Does **/usr/lib/grub/i386-pc** exist? On modern Linux installs, odds are high that it doesn't.
-
-Since the second reason for failure is quite common these days, I have included the necessary files in my repository under the **grub/** directory. Note that these files have a different license than the rest of the repository. Now the last command becomes the following:
-
-```
-grub-mkrescue -d grub/i386-pc -o target/x86_64-unknown-none/debug/myros.iso target/x86_64-unknown-none/debug/iso/
-```
+If this command fails, here are a couple of things to check:
+- Is `xorriso` installed on your system? If not, and assuming you have root/sudo access, then you need to install it: `sudo apt install xorriso` on Debian-based distributions.
+- Does **/usr/lib/grub/i386-pc** exist? You can install it with `sudo apt install grub-pc-bin` on Debian-based distributions.
 
 To make executing these steps a bit easier, and to allow for easy cleanup, I have created the following **Makefile**:
 
@@ -352,7 +346,7 @@ $(outdir)myros.iso: grub.cfg $(outdir)myros cargo-$(profile)
 	mkdir -p $(outdir)iso/boot/grub/
 	cp $(outdir)myros $(outdir)iso/boot/
 	cp grub.cfg $(outdir)iso/boot/grub/
-	grub-mkrescue -d grub/i386-pc/ -o $(outdir)myros.iso $(outdir)iso/
+	grub-mkrescue -d /usr/lib/grub/i386-pc/ -o $(outdir)myros.iso $(outdir)iso/
 
 $(outdir)myros: cargo-$(profile)
 
