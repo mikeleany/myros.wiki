@@ -12,23 +12,32 @@ We'll start off by executing `git new myros`, which will create **Cargo.toml** a
 
 Typically when we run cargo, it will compile our Rust code for whichever host operating system we're using at the time. For most people that will be Windows, Linux, or Mac OS. However, this executable needs to run independently of any existing operating system. For that reason, it needs to be cross compiled for a custom target: x86_64-unknown-none. That can be done with the following steps.
 
-### Using cargo-xbuild
+### Using build-std
 
-First, since this is a custom target, we need to compile some built-in crates (such as `core`) for this target. To do that, we can use a tool called [cargo-xbuild](https://docs.rs/crate/cargo-xbuild/0.5.18). It can be installed with the following command:
+First, since this is a custom target, we need to compile some built-in crates (such as `core`) for this target. To do that, we can use a new, but unstable cargo feature called [build-std](https://doc.rust-lang.org/nightly/cargo/reference/unstable.html#build-std). Previously this project used an external tool called [cargo-xbuild](https://docs.rs/crate/cargo-xbuild/), but with build-std being added to cargo itself, it has become the recommended solution.
 
-```
-cargo install cargo-xbuild
-```
-
-To use cargo-xbuild, we also need to install rust-src with the following command:
+To use build-std, we need to install rust-src with the following command:
 ```
 rustup component add rust-src
 ```
 
-With cargo-xbuild and rust-src installed, we can build this project with the following command, where x86_64-unknown-none.json defines the target system:
+With rust-src installed, we can build this project with the following command, where x86_64-unknown-none.json defines the target system:
 
 ```
-cargo xbuild --target=x86_64-unknown-none.json
+cargo build -Z build-std=core,compiler_builtins,alloc --target=x86_64-unknown-none.json
+```
+
+To avoid typing `-Z build-std=core,compiler_builtins,alloc` every time we build, we can create a file called **.cargo/config.toml** with the following contents:
+
+```toml
+[unstable]
+build-std = ["core", "compiler_builtins", "alloc"]
+```
+
+We would still need to specify the target, so the resulting command would be:
+
+```
+cargo build --target=x86_64-unknown-none.json
 ```
 
 ### Defining the Target
@@ -63,7 +72,7 @@ With the `linker-flavor` and `linker` options we indicate that we're using the c
 
 ### Using a Nightly Release of Rust
 
-Finally, we also need to use a nightly release of Rust, as cargo-xbuild can't be used with stable Rust. One way to do this is with a file called **rust-toolchain** which simply contains the following line:
+Finally, since build-std is an unstable feature, we also need to use a nightly release of Rust. Specifically we need Rust nightly 2020–07–15 or later, so make sure you run `rustup update` if you have an older version. One way to ensure the nightly release is used is with a file called **rust-toolchain** which simply contains the following line:
 
 ```
 nightly
@@ -129,21 +138,7 @@ For now, the panic handler doesn't do anything interesting. Eventually we'll wan
 
 ### Building the Binary
 
-This will now build without giving any errors:
-
-```
-$ cargo xbuild --target=x86_64-unknown-none.json 
-    Updating crates.io index
-   Compiling compiler_builtins v0.1.19
-   Compiling core v0.0.0 (/home/mike/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/src/libcore)
-   Compiling rustc-std-workspace-core v1.0.0 (/home/mike/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/src/tools/rustc-std-workspace-core)
-   Compiling alloc v0.0.0 (/tmp/xargo.147CmE8eOghU)
-    Finished release [optimized] target(s) in 18.05s
-   Compiling myros v0.0.1 (/home/mike/Projects/myros)
-    Finished dev [unoptimized + debuginfo] target(s) in 0.17s
-```
-
-Despite the lack of error messages, we still have a problem. See the below output from objdump:
+This will now build without giving any errors However, despite the lack of error messages, we still have a problem. See the below output from objdump:
 
 ```
 $ objdump -fh target/x86_64-unknown-none/debug/myros
@@ -351,9 +346,9 @@ $(outdir)myros.iso: grub.cfg $(outdir)myros cargo-$(profile)
 $(outdir)myros: cargo-$(profile)
 
 cargo-debug:
-	cargo xbuild --target $(target).json
+	cargo build --target $(target).json
 cargo-release:
-	cargo xbuild --release --target $(target).json
+	cargo build --release --target $(target).json
 
 clean:
 	cargo clean --target-dir target/$(target)
