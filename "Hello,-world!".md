@@ -207,16 +207,18 @@ In our build script we will use the crate [`nasm-rs`](https://crates.io/crates/n
 
 ```toml
 [build-dependencies]
-nasm-rs = "0.1.4"
+nasm-rs = "0.1.7"
 ```
 
-Here is **build.rs**, which assembles and links the **src/arch_x86_64/boot.asm** into the library **libboot.a** using the ELF64 object file type.
+Here is **build.rs**, which assembles and links **src/arch_x86_64/boot.asm** into the library **libboot.a** using the ELF64 object file type.
 
 ```rust
-extern crate nasm_rs;
+use nasm_rs;
 
 fn main() {
-    nasm_rs::compile_library_args("libboot.a", &["src/arch_x86_64/boot.asm"], &["-felf64"]);
+    let src = "src/arch_x86_64/boot.asm";
+    println!("cargo:rerun-if-changed={}", src);
+    nasm_rs::compile_library_args("libboot.a", &[src], &["-felf64"]);
 }
 ```
 
@@ -336,24 +338,25 @@ To make executing these steps a bit easier, and to allow for easy cleanup, I hav
 target := x86_64-unknown-none
 profile := debug
 outdir := target/$(target)/$(profile)/
+release-flag := --release
+flags := $($(profile)-flag) --target $(target).json
 
-$(outdir)myros.iso: grub.cfg $(outdir)myros cargo-$(profile)
+$(outdir)myros.iso: grub.cfg $(outdir)myros
 	mkdir -p $(outdir)iso/boot/grub/
 	cp $(outdir)myros $(outdir)iso/boot/
 	cp grub.cfg $(outdir)iso/boot/grub/
 	grub-mkrescue -d /usr/lib/grub/i386-pc/ -o $(outdir)myros.iso $(outdir)iso/
 
-$(outdir)myros: cargo-$(profile)
-
-cargo-debug:
-	cargo build --target $(target).json
-cargo-release:
-	cargo build --release --target $(target).json
+$(outdir)myros:
+	cargo build $(flags)
+	cargo clippy $(flags)
+	cargo doc $(flags)
 
 clean:
-	cargo clean --target-dir target/$(target)
-all-clean:
 	cargo clean
+
+# include dependency files created by cargo
+-include $(outdir)*.d
 ```
 
 To build the executable and create the ISO we would execute one of the following commands
@@ -362,14 +365,6 @@ To build the executable and create the ISO we would execute one of the following
 make # defaults to debug profile
 make profile=debug
 make profile=release
-```
-
-To perform cleanup, we could execute one of the following:
-```bash
-make clean # defaults to cleaning up just the debug target directory
-make clean profile=debug # cleans up just the debug target directory
-make clean profile=release # cleans up just the release target directory
-make all-clean # cleans up everything
 ```
 
 ### Testing with Qemu
@@ -391,7 +386,7 @@ We can add this to our **Makefile** like so:
 ```make
 memory := 1024
 run: $(outdir)myros.iso
-	qemu-system-x86_64 -boot d -cdrom ${outdir}myros.iso -m ${memory}
+	qemu-system-x86_64 -boot d -cdrom $(outdir)myros.iso -m $(memory)
 ```
 
 Here are some examples of how we can use `make` to run the job:
